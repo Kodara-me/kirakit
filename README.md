@@ -1149,8 +1149,9 @@ option, and replacing the option list through the API can clear existing statuse
 a Specified option, the analyst leaves the specification where it is and says so.
 
 The developer moves her tasks, their specification and her pull requests with the
-`board-status` skill. Done is left to the board's built-in workflows (item closed, pull
-request merged).
+`board-status` skill, which finds each board holding the item by the item's presence on it,
+among the boards of the repository owner and of your account, whatever their titles. Done is
+left to the board's built-in workflows (item closed, pull request merged).
 
 ### Development from a Ready specification
 

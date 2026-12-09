@@ -257,6 +257,14 @@ check 'board-status: same skill whatever the profile (#97 R3)' cmp -s "$board" "
 check 'board-status: missing option reported (#64 R4)' contains "$board" 'No *STATUS* column on the TITLE board'
 check 'board-status: no board, no word (#64 R5)' contains "$board" 'stop without a word'
 check 'board-status: pull request added to the boards (#64 R9)' contains "$board" 'gh project item-add BOARD'
+check 'board-status: boards identified by the item, not by title (#189 R4)' sh -c 'flat=$(tr "\n" " " <"$1" | tr -s " ") && printf "%s\n" "$flat" | grep -qF "A board is identified by the item'"'"'s presence on it, never by its title alone" && printf "%s\n" "$flat" | grep -qF "Every board that holds the item is updated; a board with the same title that does not hold it is skipped, untouched."' _ "$board"
+check 'board-status: candidate owners are the repository owner and the user (#189 R4)' sh -c 'flat=$(tr "\n" " " <"$1" | tr -s " ") && printf "%s\n" "$flat" | grep -qF "gh config get user -h github.com" && printf "%s\n" "$flat" | grep -qF "The candidate owners are the repository owner and the user'"'"'s login" && printf "%s\n" "$flat" | grep -qF "runs without the \`GH_TOKEN=…\` prefix even with \`--as\`"' _ "$board"
+check 'board-status: unidentified board reported, others untouched (#189 R5)' sh -c 'flat=$(tr "\n" " " <"$1" | tr -s " ") && printf "%s\n" "$flat" | grep -qF "Board TITLE cannot be identified: #NUMBER left as it is." && printf "%s\n" "$flat" | grep -qF "never moving the item on another board"' _ "$board"
+check 'board-status: --add-to-boards-of uses the same identification (#189 R6)' sh -c 'flat=$(tr "\n" " " <"$1" | tr -s " ") && printf "%s\n" "$flat" | grep -qF "where N is NUMBER (ISSUE with \`--add-to-boards-of\`)" && printf "%s\n" "$flat" | grep -qF "Every board that holds the item is updated" && printf "%s\n" "$flat" | grep -qF "gh project item-add BOARD --owner OWNER --url"' _ "$board"
+check 'board-status: allowed-tools holds the exact user lookup, no gh config get:* (#189 R4)' sh -c 'tools=$(grep "^allowed-tools: " "$1") && printf "%s\n" "$tools" | grep -qF "Bash(gh config get user -h github.com)" && ! printf "%s\n" "$tools" | grep -qF "gh config get:"' _ "$board"
+for skill_file in "$tmp/build3/skills/board-status/SKILL.md" "$tmp/build3/skills/next-task/SKILL.md"; do
+	check "no GraphQL in allowed-tools: $(basename "$(dirname "$skill_file")") (#189 R8)" sh -c 'grep "^allowed-tools: " "$1" | grep -qF "api graphql" && exit 1; grep -q "^allowed-tools: " "$1"' _ "$skill_file"
+done
 $shell "$root/scripts/build.sh" -o "$tmp/build4" --assistant 'Kira <kira@example.com>' \
 	--assistant-signing-key /keys/kira.pub >/dev/null
 check 'rules: --no-co-author means no trailer at all' contains "$tmp/build4/rules/git.md" 'Commit messages have no `Co-Authored-By` line.'
@@ -2429,6 +2437,7 @@ check 'permissions: analyst rules (R2)' contains "$claude/settings.json" "$iris_
 check 'permissions: analyst has nothing else (R2)' test "$(grep -c 'user iris-bot' "$claude/settings.json")" = 7
 check 'permissions: no release rules (R1)' sh -c '! grep -q -e "release create" -e "origin v:" "$1"' _ "$claude/settings.json"
 check 'permissions: 38 rules (R1, R2)' test "$(rule_count "$claude/settings.json")" = 38
+check 'permissions: no rule allows api graphql (#189 R8)' sh -c '! grep -qF "api graphql" "$1" "$2/get-kira.sh" "$2/get-kira.ps1"' _ "$claude/settings.json" "$root"
 check 'permissions: rerun changes nothing (R5)' unchanged kira --copy
 check 'permissions: no rule twice (R5)' test "$(rule_count "$claude/settings.json")" = 38
 
